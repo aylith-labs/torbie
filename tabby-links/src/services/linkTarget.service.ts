@@ -1,11 +1,11 @@
-import { PathHomes, fileHostKind, isRemoteUncPath, pathCandidates, pathKind, selectPathCandidate } from '../pathResolution'
+import { PathHomes, fileHostKind, pathCandidates, pathKind, selectPathCandidate } from '../pathResolution'
 import { WslHomes } from '../wslHomes'
 import * as fs from 'fs/promises'
 import * as os from 'os'
 import * as path from 'path'
 import { Injectable } from '@angular/core'
 import { HostAppService, Platform } from 'tabby-core'
-import { BaseTerminalTabComponent } from 'tabby-terminal'
+import { BaseTerminalTabComponent, leadsToRemotePath } from 'tabby-terminal'
 
 /** What a hovered match resolves to, once paths and WSL have been sorted out. */
 export interface ResolvedTarget {
@@ -15,6 +15,8 @@ export interface ResolvedTarget {
     filePath: string
     /** A second line for the card, shown only when it says something new. */
     display: string
+    /** The path, when it is or may lead to another machine. Nothing has looked at it yet. */
+    remotePath?: string
 }
 
 function parseUrl (text: string): URL | null {
@@ -240,8 +242,13 @@ export class LinkTargetService {
         const candidatePath = filesystemPath(input, distro, onWindows, homes, localNames)
         const candidates = pathCandidates(candidatePath, onWindows, distro,
             onWindows && pathKind(candidatePath) === 'posix' ? this.registeredDistros() : [], homes)
-        // A share on another machine is never probed: this runs on hover.
-        const presence = await Promise.all(candidates.map(candidate => isRemoteUncPath(candidate.path, localNames) ? false : this.exists(candidate.path)))
+        // A file on another machine is never probed: this runs on hover.
+        const remote = await Promise.all(candidates.map(candidate => leadsToRemotePath(candidate.path, onWindows)))
+        const remotePath = candidates.find((_, index) => remote[index])?.path
+        if (remotePath) {
+            return { link: text, filePath: '', display: 'This may be on another computer, so it is not previewed.', remotePath }
+        }
+        const presence = await Promise.all(candidates.map(candidate => this.exists(candidate.path)))
         const selected = selectPathCandidate(candidates, presence)
         if (!selected) {
             const ambiguous = presence.filter(Boolean).length > 1

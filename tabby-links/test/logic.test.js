@@ -30,7 +30,9 @@ const stubs = {
     'rxjs': require(path.join(REPO, 'node_modules/rxjs')),
     'tabby-core': new Proxy({}, { get: (_t, k) => { if (k === '__esModule') return true; return class Stub {} } }),
     'tabby-settings': new Proxy({}, { get: () => class Stub {} }),
-    'tabby-terminal': new Proxy({}, { get: () => class Stub {} }),
+    // The path check is the real one; the rest of the package needs the app.
+    'tabby-terminal': new Proxy({}, { get: (_t, k) => k === 'leadsToRemotePath'
+        ? require(path.join(REPO, 'tabby-terminal/src/remotePath.ts')).leadsToRemotePath : class Stub {} }),
     'tabby-linkifier': new Proxy({}, { get: () => class Stub {} }),
 }
 Module._resolveFilename = function (request, ...rest) {

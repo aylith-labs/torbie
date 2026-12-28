@@ -30,7 +30,9 @@ function check (name, actual, expected) {
 const stubs = {
     '@angular/core': new Proxy({}, { get: () => (() => (target) => target) }),
     'tabby-core': { __esModule: true, HostAppService: class {}, Platform: { Windows: 'Windows', macOS: 'macOS', Linux: 'Linux' } },
-    'tabby-terminal': new Proxy({}, { get: () => class Stub {} }),
+    // The path check is the real one; the rest of the package needs the app.
+    'tabby-terminal': new Proxy({}, { get: (_t, k) => k === 'leadsToRemotePath'
+        ? require(path.join(REPO, 'tabby-terminal/src/remotePath.ts')).leadsToRemotePath : class Stub {} }),
 }
 const originalResolve = Module._resolveFilename
 Module._resolveFilename = function (request, ...rest) {

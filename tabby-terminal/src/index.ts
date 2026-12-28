@@ -109,6 +109,7 @@ export * from './middleware/utf8Splitter'
 export * from './middleware/inputProcessing'
 export * from './api/middleware'
 export * from './session'
+export { leadsToRemotePath, mayOpenReportedDirectory } from './remotePath'
 export { LoginScriptsSettingsComponent, StreamProcessingSettingsComponent }
 export { MultifocusService } from './services/multifocus.service'
 export { TerminalColorScheme } from 'tabby-core' // was previously defined in this plugin

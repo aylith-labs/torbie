@@ -13,6 +13,8 @@ import { PreviewHandlers, PreviewModel, emptyPreviewModel } from './linkPreviewV
  * buttons it offers.
  */
 export interface CardModel extends PreviewModel {
+    /** Where the link leads when that may be another machine, and the Open button asks first. */
+    remotePath: string
     hint: string
     /**
      * The host's real ASCII form, when the link is not spelled the way it
@@ -72,6 +74,7 @@ export interface CardHandlers extends PreviewHandlers {
 export function emptyModel (): CardModel {
     return {
         ...emptyPreviewModel(),
+        remotePath: '',
         hint: '',
         punycode: '',
         showOpen: false,

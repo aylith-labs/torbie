@@ -1,8 +1,9 @@
 import { Injectable } from '@angular/core'
 import { CommandService, ConfigService, NotificationsService, PlatformService, TranslateService } from 'tabby-core'
-import { BaseTerminalTabComponent } from 'tabby-terminal'
+import { BaseTerminalTabComponent, leadsToRemotePath } from 'tabby-terminal'
 
 import { LinkTooltipAction } from '../api'
+import { pathKind } from '../pathResolution'
 import { safeSchemeList } from '../safeSchemes'
 import { schemeOf } from './linkRules.service'
 
@@ -34,9 +35,31 @@ export class LinkActionsService {
                 this.platform.openPath(filePath)
                 return
             }
+            if (['windows', 'unc'].includes(pathKind(uri)) && await leadsToRemotePath(uri)) {
+                await this.openRemote(uri)
+                return
+            }
             await this.platform.openExternal(uri)
         } catch (err) {
             this.notifications.error(`${err}`)
+        }
+    }
+
+    /**
+     * Open a file on another machine, once the user has said so. Connecting
+     * tells that machine who they are, so this is asked before anything looks.
+     */
+    async openRemote (remotePath: string): Promise<void> {
+        const result = await this.platform.showMessageBox({
+            type: 'warning',
+            message: this.translate.instant('This may be on another computer. Open it?'),
+            detail: remotePath,
+            buttons: [this.translate.instant('Open'), this.translate.instant('Cancel')],
+            defaultId: 1,
+            cancelId: 1,
+        })
+        if (result.response === 0) {
+            this.platform.openPath(remotePath)
         }
     }
 

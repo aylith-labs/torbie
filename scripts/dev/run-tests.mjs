@@ -55,6 +55,7 @@ const FAST = [
     'tabby-links/test/wslPath.test.js',
     'tabby-links/test/homePaths.test.js',
     'tabby-links/test/safeSchemes.test.js',
+    'tabby-links/test/remoteLinks.test.js',
     'tabby-plugin-manager/test/pluginSearch.test.js',
     'tabby-render-timing/test/waterfall.test.js',
     'tabby-resume/test/logic.test.js',
@@ -68,6 +69,7 @@ const FAST = [
     'tabby-terminal/test/imagePaste.test.js',
     'tabby-terminal/test/keyboardProtocol.test.js',
     'tabby-terminal/test/ptySizeGuard.test.js',
+    'tabby-terminal/test/remotePath.test.js',
 ]
 
 /**

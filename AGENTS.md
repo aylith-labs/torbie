@@ -1820,6 +1820,22 @@ folder, and a click that did nothing at all.
   read from the registry and `/etc/passwd` with no spawn — see *Rich content,
   contextual headers and embedded links* above for how.
 
+### Paths that lead to another machine
+
+On Windows, opening or merely checking a file on another machine sends it the user's name
+and a hash of the password. So nothing a program printed is touched before
+`leadsToRemotePath` (`tabby-terminal/src/remotePath.ts`) has judged it: the text, what
+it resolves to, and every link on the way, read one part at a time without following any.
+What cannot be judged counts as remote.
+
+- Hovers and previews refuse such a path. A click asks first, and only then opens it.
+- `Session.getWorkingDirectory` ignores a printed directory on another machine, unless
+  the pane was started on that share. New tabs, splits and recovery all go through it.
+- Any new code that touches a printed path calls it before `fs.access` or `fs.stat`, too.
+- `pathResolution.ts` exists twice. Lintel's `sync:paths` writes the one in
+  `tabby-links`; copy it to `tabby-terminal` afterwards. `remotePath.test.js` fails
+  when they differ.
+
 ## Bringing back what a pane was running (`tabby-resume`)
 
 Upstream restores the furniture: the tabs, the splits, the profiles, and — via

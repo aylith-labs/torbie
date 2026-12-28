@@ -615,6 +615,7 @@ export class LinkTooltipDecorator extends TerminalDecorator {
         model.sourceTab = state.tab
         model.depth = state.depth ?? 0
         model.target = target.display
+        model.remotePath = target.remotePath ?? ''
         // The card's identity, so the html frame is written once per link
         // rather than on every re-ask. Same key the hover path dedupes on.
         model.key = key
@@ -920,7 +921,7 @@ export class LinkTooltipDecorator extends TerminalDecorator {
                     name: model.attributionRuleName,
                 })
             },
-            open: () => void this.actions.open(uri(), filePath),
+            open: () => void (model?.remotePath ? this.actions.openRemote(model.remotePath) : this.actions.open(uri(), filePath)),
             copyLink: () => this.actions.copy(uri()),
             copyPath: () => this.actions.copy(filePath),
             reveal: () => this.actions.reveal(filePath),
@@ -1275,6 +1276,10 @@ export class LinkTooltipDecorator extends TerminalDecorator {
             // nothing recognises. Resolve it anyway, so a `file://` opens as a
             // path rather than as a URL Windows cannot parse.
             const target = await this.targets.resolve(link.text, link.text, state.tab)
+            if (target.remotePath) {
+                await this.actions.openRemote(target.remotePath)
+                return
+            }
             if (!target.filePath && pathKind(link.text) === 'home') {
                 // A `~/` whose home is not known yet has nothing to open, and
                 // handing `~/x` to the shell as a URL would only be a guess.
@@ -1285,6 +1290,11 @@ export class LinkTooltipDecorator extends TerminalDecorator {
         }
         const converted = await handler.convert(link.text, state.tab)
         const target = await this.targets.resolve(link.text, converted, state.tab)
+        if (target.remotePath) {
+            // Before `verify`, which would connect to find out.
+            await this.actions.openRemote(target.remotePath)
+            return
+        }
         if (target.filePath && target.filePath !== converted) {
             // Translation changed the path, so the handler's own `verify`
             // would refuse it and `handle` would hand the shell a path it
