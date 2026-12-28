@@ -2,7 +2,7 @@ import * as fs from 'mz/fs'
 import * as fsSync from 'fs'
 import { Injector } from '@angular/core'
 import { HostAppService, ConfigService, WIN_BUILD_CONPTY_SUPPORTED, isWindowsBuild, Platform, BootstrapData, BOOTSTRAP_DATA, LogService } from 'tabby-core'
-import { BaseSession } from 'tabby-terminal'
+import { BaseSession, mayOpenReportedDirectory } from 'tabby-terminal'
 import { SessionOptions, ChildProcess, PTYInterface, PTYProxy } from './api'
 import { getEnvironment, substituteEnv } from './environment'
 
@@ -58,6 +58,8 @@ export class Session extends BaseSession {
     private pauseAfterExit = false
     private guessedCWD: string|null = null
     private initialCWD: string|null = null
+    /** Where the pane was told to start: by the user, or by a directory that passed the check below. */
+    private startingCWD: string|null = null
     /** @see TABBY_SESSION_ENV. Null for a session restored onto an existing PTY. */
     sessionUID: string|null = null
     private config: ConfigService
@@ -77,6 +79,7 @@ export class Session extends BaseSession {
 
     async start (options: SessionOptions): Promise<void> {
         let pty: PTYProxy|null = null
+        this.startingCWD = options.cwd ?? null
 
         if (options.restoreFromPTYID) {
             pty = await this.ptyInterface.restore(options.restoreFromPTYID)
@@ -259,7 +262,9 @@ export class Session extends BaseSession {
     }
 
     async getWorkingDirectory (): Promise<string|null> {
-        if (this.reportedCWD) {
+        // Any program can print a directory, and whoever asks for this one opens
+        // it: a new tab, a restored window. So one on another machine is ignored.
+        if (this.reportedCWD && await mayOpenReportedDirectory(this.reportedCWD, this.startingCWD)) {
             return this.reportedCWD
         }
         let cwd: string|null = null
@@ -280,6 +285,11 @@ export class Session extends BaseSession {
 
         // eslint-disable-next-line @typescript-eslint/prefer-nullish-coalescing
         cwd = cwd || this.guessedCWD
+
+        // The guess is read out of the output, too.
+        if (cwd && cwd === this.guessedCWD && cwd !== this.startingCWD && !await mayOpenReportedDirectory(cwd, this.startingCWD)) {
+            return null
+        }
 
         try {
             await fs.access(cwd)

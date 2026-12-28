@@ -70,6 +70,7 @@ const FAST = [
     'tabby-terminal/test/keyboardProtocol.test.js',
     'tabby-terminal/test/ptySizeGuard.test.js',
     'tabby-terminal/test/remotePath.test.js',
+    'tabby-local/test/reportedDirectory.test.js',
 ]
 
 /**
