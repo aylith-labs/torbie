@@ -104,6 +104,7 @@ export class TerminalTabComponent extends BaseTerminalTabComponent<LocalProfile>
         const cwd = this.session ? await this.session.getWorkingDirectory() : null
         return {
             type: 'app:local-tab',
+            cwdChecked: true,
             profile: {
                 ...this.profile,
                 options: {

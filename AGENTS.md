@@ -1831,6 +1831,10 @@ What cannot be judged counts as remote.
 - Hovers and previews refuse such a path. A click asks first, and only then opens it.
 - `Session.getWorkingDirectory` ignores a printed directory on another machine, unless
   the pane was started on that share. New tabs, splits and recovery all go through it.
+- Tabs saved by older versions hold unchecked directories. A recovery token without
+  `cwdChecked` loses one on another machine and gets the profile's own instead.
+- Read a printed value once, into a `const`, before the check. The program can print
+  another one during the `await`.
 - Any new code that touches a printed path calls it before `fs.access` or `fs.stat`, too.
 - `pathResolution.ts` exists twice. Lintel's `sync:paths` writes the one in
   `tabby-links`; copy it to `tabby-terminal` afterwards. `remotePath.test.js` fails

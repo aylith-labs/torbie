@@ -264,8 +264,10 @@ export class Session extends BaseSession {
     async getWorkingDirectory (): Promise<string|null> {
         // Any program can print a directory, and whoever asks for this one opens
         // it: a new tab, a restored window. So one on another machine is ignored.
-        if (this.reportedCWD && await mayOpenReportedDirectory(this.reportedCWD, this.startingCWD)) {
-            return this.reportedCWD
+        // Read once: the program may print another one while this one is checked.
+        const reported = this.reportedCWD
+        if (reported && await mayOpenReportedDirectory(reported, this.startingCWD)) {
+            return reported
         }
         let cwd: string|null = null
         try {
@@ -284,10 +286,11 @@ export class Session extends BaseSession {
         }
 
         // eslint-disable-next-line @typescript-eslint/prefer-nullish-coalescing
-        cwd = cwd || this.guessedCWD
+        const guessed = this.guessedCWD
+        cwd = cwd || guessed
 
         // The guess is read out of the output, too.
-        if (cwd && cwd === this.guessedCWD && cwd !== this.startingCWD && !await mayOpenReportedDirectory(cwd, this.startingCWD)) {
+        if (cwd && cwd === guessed && cwd !== this.startingCWD && !await mayOpenReportedDirectory(cwd, this.startingCWD)) {
             return null
         }
 

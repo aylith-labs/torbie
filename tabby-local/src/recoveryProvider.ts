@@ -1,5 +1,6 @@
 import { Injectable, Injector } from '@angular/core'
-import { TabRecoveryProvider, NewTabParameters, RecoveryToken, ProfilesService } from 'tabby-core'
+import { ConfigService, TabRecoveryProvider, NewTabParameters, RecoveryToken, ProfilesService } from 'tabby-core'
+import { leadsToRemotePath } from 'tabby-terminal'
 
 import { TerminalTabComponent } from './components/terminalTab.component'
 
@@ -16,9 +17,26 @@ export class RecoveryProvider extends TabRecoveryProvider<TerminalTabComponent> 
         return {
             type: TerminalTabComponent,
             inputs: {
-                profile: this.injector.get(ProfilesService).getConfigProxyForProfile(recoveryToken.profile),
+                profile: this.injector.get(ProfilesService).getConfigProxyForProfile(await this.checkedProfile(recoveryToken)),
                 savedState: recoveryToken.savedState,
             },
         }
+    }
+
+    /**
+     * The saved profile, without a directory that a program may have printed.
+     *
+     * Versions before `cwdChecked` saved any printed directory, and opening one
+     * on another machine connects to it. Every tab saved since then has the mark,
+     * so this happens once. The profile's own directory takes its place.
+     */
+    private async checkedProfile (recoveryToken: RecoveryToken): Promise<any> {
+        const profile = recoveryToken.profile
+        if (recoveryToken.cwdChecked || !await leadsToRemotePath(profile?.options?.cwd ?? '')) {
+            return profile
+        }
+        const { cwd: _dropped, ...options } = profile.options
+        const own = (this.injector.get(ConfigService).store.profiles ?? []).find(x => x.id && x.id === profile.id)?.options?.cwd
+        return { ...profile, options: own ? { ...options, cwd: own } : options }
     }
 }
