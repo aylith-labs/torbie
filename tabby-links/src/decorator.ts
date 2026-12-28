@@ -21,7 +21,7 @@ import { LinkClicksService } from './services/linkClicks.service'
 import { LinkPanesService } from './services/linkPanes.service'
 import { LinkRulesService } from './services/linkRules.service'
 import { LinkSettingsNavService } from './services/linkSettingsNav.service'
-import { LinkTargetService, punycodeHost } from './services/linkTarget.service'
+import { LinkTargetService, ResolvedTarget, punycodeHost } from './services/linkTarget.service'
 
 /** Gap kept between the card and every edge of the pane it belongs to. */
 const CARD_MARGIN = 6
@@ -625,7 +625,7 @@ export class LinkTooltipDecorator extends TerminalDecorator {
         const hasLink = link.kind === 'link' || !!this.runtime.resolveTextLink(link.text, settings.integration)
         model.showOpen = settings.showOpen && hasLink
         model.showCopyLink = settings.showCopyLink && hasLink
-        model.showCopyPath = settings.showCopyPath && !!target.filePath
+        model.showCopyPath = settings.showCopyPath && !!(target.filePath || target.remotePath)
         model.showReveal = settings.showReveal && !!target.filePath
         model.actions = settings.actions
         this.attribute(model, settings)
@@ -923,7 +923,8 @@ export class LinkTooltipDecorator extends TerminalDecorator {
             },
             open: () => void (model?.remotePath ? this.actions.openRemote(model.remotePath) : this.actions.open(uri(), filePath)),
             copyLink: () => this.actions.copy(uri()),
-            copyPath: () => this.actions.copy(filePath),
+            // Copying touches nothing, so a path on another machine is fine.
+            copyPath: () => this.actions.copy(filePath || (model?.remotePath ?? '')),
             reveal: () => this.actions.reveal(filePath),
             showInPane: () => {
                 if (!link) {
@@ -1003,6 +1004,7 @@ export class LinkTooltipDecorator extends TerminalDecorator {
             text: link.text,
             uri: this.linkUri(link, integration),
             filePath,
+            remotePath: model?.remotePath ?? '',
             integration,
             showOpen: model?.showOpen ?? false,
             showCopyLink: model?.showCopyLink ?? false,
@@ -1235,12 +1237,10 @@ export class LinkTooltipDecorator extends TerminalDecorator {
         }
         if (actionId === 'copyPath' || actionId === 'reveal') {
             const target = await this.resolveTarget(state, link)
-            if (!target.filePath) {
-                return
-            }
-            if (actionId === 'copyPath') {
-                this.actions.copy(target.filePath)
-            } else {
+            const copied = target.filePath || target.remotePath
+            if (actionId === 'copyPath' && copied) {
+                this.actions.copy(copied)
+            } else if (actionId === 'reveal' && target.filePath) {
                 this.actions.reveal(target.filePath)
             }
             return
@@ -1310,7 +1310,7 @@ export class LinkTooltipDecorator extends TerminalDecorator {
     }
 
     /** The same convert-then-resolve `show()` does, for an action that needs a path. */
-    private async resolveTarget (state: TabState, link: HoveredLink): Promise<{ filePath: string, display: string }> {
+    private async resolveTarget (state: TabState, link: HoveredLink): Promise<ResolvedTarget> {
         const handler = link.handlerIndex >= 0 ? this.handlers?.[link.handlerIndex] : undefined
         let converted = link.text
         if (handler) {

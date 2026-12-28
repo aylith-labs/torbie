@@ -93,7 +93,10 @@ async function main () {
 
     check('a share resolves to nothing but a remote path', await resolve(SHARE), { filePath: '', remotePath: SHARE })
     check('and is not looked at', touched, [])
-    check('a file: address of a server is no path, so a click asks about the address', await resolve('file://torbie-test.invalid/share/a.md'), { filePath: '' })
+    check('a file: address of a server is the same path', await resolve('file://torbie-test.invalid/share/a.md'), { filePath: '', remotePath: SHARE })
+    check('and is not looked at', touched, [])
+    check('a mistyped one is not a server', (await resolve('file://C:/no/such/file')).remotePath, undefined)
+    check('one of this machine is not remote', (await resolve('file://localhost/no/such/file')).remotePath, undefined)
     check('and is not looked at', touched, [])
 
     if (process.platform === 'win32') {

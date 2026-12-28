@@ -95,6 +95,28 @@ function isRooted (p: string): boolean {
     return /^(?:[a-zA-Z]:[\\/]|[\\/])/.test(p)
 }
 
+/** The machine and the path a `file://` address names, or null for anything else. */
+function splitFileUri (input: string): { authority: string, path: string } | null {
+    if (!/^file:\/\//i.test(input)) {
+        return null
+    }
+    const body = stripFragment(input).substring('file://'.length)
+    const slash = body.indexOf('/')
+    return {
+        authority: percentDecode(slash === -1 ? body : body.substring(0, slash)),
+        path: percentDecode(slash === -1 ? '/' : body.substring(slash)),
+    }
+}
+
+/**
+ * `\\server\…` for a `file://server/…` address of another machine, or ''. What is no
+ * plain name, such as the "C:" of a mistyped `file://C:/x`, stays an address.
+ */
+export function remoteFileUriPath (input: string, localNames: readonly string[] = []): string {
+    const uri = splitFileUri(input)
+    return uri && /^[\w.-]+$/.test(uri.authority) && fileHostKind(uri.authority, localNames) === 'remote' ? `\\\\${uri.authority}${backslashes(uri.path)}` : ''
+}
+
 /**
  * The filesystem path a matched link points at, before anyone asks whether it
  * exists. `''` when the match is not a path at all.
@@ -113,11 +135,10 @@ function isRooted (p: string): boolean {
 export function filesystemPath (input: string, distro: string | null, onWindows: boolean, homes: PathHomes = {}, localNames: readonly string[] = []): string {
     let candidate = input
 
-    if (/^file:\/\//i.test(candidate)) {
-        const body = stripFragment(candidate).substring('file://'.length)
-        const slash = body.indexOf('/')
-        const authority = percentDecode(slash === -1 ? body : body.substring(0, slash))
-        candidate = percentDecode(slash === -1 ? '/' : body.substring(slash))
+    const uri = splitFileUri(candidate)
+    if (uri) {
+        const authority = uri.authority
+        candidate = uri.path
 
         // `file://server/share/x` is a UNC path — and that is the form editors
         // already emit for WSL, `file://wsl.localhost/Ubuntu/…`, which names its
@@ -245,6 +266,7 @@ export class LinkTargetService {
         // A file on another machine is never probed: this runs on hover.
         const remote = await Promise.all(candidates.map(candidate => leadsToRemotePath(candidate.path, onWindows)))
         const remotePath = candidates.find((_, index) => remote[index])?.path
+            ?? (onWindows ? remoteFileUriPath(input, localNames) : '')
         if (remotePath) {
             return { link: text, filePath: '', display: 'This may be on another computer, so it is not previewed.', remotePath }
         }

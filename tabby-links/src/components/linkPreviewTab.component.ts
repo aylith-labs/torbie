@@ -22,6 +22,8 @@ export interface LinkPreviewRequest {
     uri: string
     /** The local path the link resolves to, when it resolves to one. */
     filePath: string
+    /** The path instead, when it may be on another machine. */
+    remotePath: string
     /** The rule's integration hint: '' picks automatically, 'none' refuses. */
     integration: string
     showOpen: boolean
@@ -42,6 +44,7 @@ export function emptyRequest (): LinkPreviewRequest {
         text: '',
         uri: '',
         filePath: '',
+        remotePath: '',
         integration: '',
         showOpen: false,
         showCopyLink: false,
@@ -242,6 +245,10 @@ export class LinkPreviewTabComponent extends BaseTabComponent implements OnInit 
     }
 
     open (): void {
+        if (this.request.remotePath) {
+            void this.actions.openRemote(this.request.remotePath)
+            return
+        }
         void this.actions.open(this.request.uri, this.request.filePath)
     }
 
@@ -250,7 +257,7 @@ export class LinkPreviewTabComponent extends BaseTabComponent implements OnInit 
     }
 
     copyPath (): void {
-        this.actions.copy(this.request.filePath)
+        this.actions.copy(this.request.filePath || this.request.remotePath)
     }
 
     reveal (): void {

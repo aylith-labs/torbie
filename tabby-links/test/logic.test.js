@@ -1809,6 +1809,13 @@ check('entering a child keeps parent preview alive',parentHover.pointerInCard,tr
 hostHovered=false
 parentHandlers.pointerLeave()
 check('leaving the entire preview tree closes parent',parentLeft,1)
+const copiedPaths = []
+hoverController.actions = { copy: p => copiedPaths.push(p), openRemote: p => copiedPaths.push('ask ' + p), open: p => copiedPaths.push('open ' + p) }
+const sharePath = '\\\\server\\share\\a.md'
+const remoteHandlers = hoverController.cardHandlers(parentHover, undefined, '', '', { remotePath: sharePath })
+remoteHandlers.copyPath()
+remoteHandlers.open()
+check('a path on another machine can be copied, and opening it asks',copiedPaths,[sharePath,'ask ' + sharePath])
 
 const { LinkPreviewViewComponent } = loadSource('tabby-links/src/components/linkPreviewView.component.ts')
 const plainView = Object.create(LinkPreviewViewComponent.prototype)
@@ -1821,6 +1828,11 @@ check('plain descriptions recognize identifiers and links',plainLinks.filter(s=>
 check('plain descriptions do not interpret Markdown',plainLinks.some(s=>s.bold),false)
 
 async function localPreviewTests () {
+    copiedPaths.length = 0
+    hoverController.resolveTarget = async () => ({ filePath: '', remotePath: sharePath })
+    hoverController.actions.reveal = p => copiedPaths.push('reveal ' + p)
+    for (const action of ['copyPath', 'reveal']) await hoverController.invokeAction({}, { kind: 'link', text: sharePath }, { actions: [] }, action)
+    check('a click set to copy the path copies it too, and one set to show it does nothing',copiedPaths,[sharePath])
     const fs = require('node:fs/promises')
     const os = require('node:os')
     const folder = await fs.mkdtemp(path.join(os.tmpdir(),'torbie-preview-'))
