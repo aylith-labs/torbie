@@ -165,7 +165,8 @@ async function main () {
     console.log('── directories a program reported ──')
     for (const [name, directory, start, expected] of [
         ['a local one', 'C:\\repo\\docs', 'C:\\repo', true],
-        ['one of a Linux shell', '/home/me/project', null, true],
+        // It is resolved against the current drive, which only Windows has.
+        ...process.platform === 'win32' ? [['one of a Linux shell', '/home/me/project', null, true]] : [],
         ['on a server', '\\\\server\\share\\x', 'C:\\repo', false],
         ['on a server, with no start', '//server/share/x', null, false],
         ['on the share the pane was started on', '\\\\server\\share\\x', '\\\\Server\\Share', true],
@@ -179,6 +180,8 @@ async function main () {
     ]) {
         check(name, await mayOpenReportedDirectory(directory, start, true, disk(entries)), expected)
     }
+
+    check('one of a Linux shell, on Linux', await mayOpenReportedDirectory('/home/me/project', null, false, disk({})), true)
 
     if (process.platform === 'win32') {
         console.log('── real links ──')
