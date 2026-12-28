@@ -126,6 +126,11 @@ async function followFirstLink (root: string, parts: string[], asPrinted: boolea
         if (asPrinted && rest.some(part => UNCLEAR_END.test(part.split(':')[0]))) {
             return true
         }
+        // The kernel's own names, such as \Device\Mup\server. A link can hold them, and
+        // Node returns them as they are, looking like folders at the top of the disk.
+        if (/^\\(?:device|dosdevices|global\?\?)(?:\\|$)/i.test(target)) {
+            return true
+        }
         if (/^(?:[a-z]:\\|\\)/i.test(target) && !/^\\[^\\?]/.test(target) && target !== '\\') {
             // On the network "/" is a letter of the server's name, so what looks
             // like "wsl.localhost" may be the start of another one.
