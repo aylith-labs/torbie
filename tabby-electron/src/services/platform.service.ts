@@ -209,7 +209,8 @@ export class ElectronPlatformService extends PlatformService {
                     this.translate.instant('Open'),
                     this.translate.instant('Cancel'),
                 ],
-                defaultId: 0,
+                // A file address can name another machine, which learns who the user is.
+                defaultId: scheme === 'file' ? 1 : 0,
                 cancelId: 1,
             },
         )
