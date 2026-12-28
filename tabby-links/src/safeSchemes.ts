@@ -11,6 +11,16 @@ import { schemeOf } from './services/linkRules.service'
  */
 export const DEFAULT_SAFE_SCHEMES: readonly string[] = ['http', 'https', 'ftp', 'mailto', 'stith']
 
+/**
+ * A picture's address, when it is one the web or the answer itself supplies.
+ *
+ * An answer can name any address, and the window would read `file://server/x.png`,
+ * or `//server/x.png`, from that server as a file, which tells it who the user is.
+ */
+export function pictureSource (uri: string): string {
+    return /^(?:https?:\/\/|data:image\/)/i.test(uri) ? uri : ''
+}
+
 /** The built-in list plus the user's own, from the Link Tooltip page. */
 export function safeSchemeList (configured: readonly string[] | undefined): string[] {
     const extra = (configured ?? []).map(x => x.trim().toLowerCase()).filter(x => x)

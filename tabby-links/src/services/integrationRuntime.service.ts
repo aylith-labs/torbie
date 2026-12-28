@@ -12,6 +12,7 @@ import {
 } from '../api'
 import { GuardedRegex } from '../regexGuard'
 import { adfToMarkdown, plainText } from '../richText'
+import { pictureSource } from '../safeSchemes'
 import { httpRequest, runCommand } from './httpFetch'
 import { githubAuthentication, preferredOwners } from './integrationAccount'
 import { IntegrationRegistryService } from './integrationRegistry.service'
@@ -963,7 +964,7 @@ export class IntegrationRuntimeService {
                     }
                     rows.push({
                         author: valueToString(lookupIn(item, tab.itemAuthorPath)),
-                        avatarUri: valueToString(lookupIn(item, tab.itemAvatarPath)),
+                        avatarUri: pictureSource(valueToString(lookupIn(item, tab.itemAvatarPath))),
                         body,
                         time: formatValue(valueToString(lookupIn(item, tab.itemTimePath)), 'relativeTime'),
                     })
@@ -1043,7 +1044,7 @@ export class IntegrationRuntimeService {
                 continue
             }
             const raw = valueToString(lookupPath(field.path, results, last))
-            if (!raw) {
+            if (!raw || (field.kind === 'image' && !pictureSource(raw))) {
                 continue
             }
             out.push({
@@ -1051,7 +1052,7 @@ export class IntegrationRuntimeService {
                 label: field.label ?? key,
                 value: formatValue(raw, field.format),
                 kind: field.kind ?? 'text',
-                iconUri: valueToString(lookupPath(field.iconPath, results, last)),
+                iconUri: pictureSource(valueToString(lookupPath(field.iconPath, results, last))),
                 placement: field.placement,
                 link: field.link ? this.expand(field.link, match, results, last, true) : undefined,
                 // `colorPath` first, `color` as the fallback. A manifest setting
