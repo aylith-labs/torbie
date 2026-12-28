@@ -310,6 +310,7 @@
     "fs",
     "ngx-toastr",
     "os",
+    "path",
     "readline",
     "rxjs",
     "stream",
